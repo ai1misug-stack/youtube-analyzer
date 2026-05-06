@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube 動画アナライザー</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <rect width="28" height="28" rx="8" fill="#FF0000"/>
+          <polygon points="11,8 21,14 11,20" fill="white"/>
+        </svg>
+        <span>YouTube アナライザー</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 検索エリア -->
+  <main class="main">
+    <section class="search-section">
+      <div class="glass-card search-card">
+        <h1 class="search-title">動画を検索・分析する</h1>
+        <p class="search-subtitle">キーワードを入力して YouTube 動画を検索し、詳細データを取得します</p>
+        <div class="search-bar">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="検索ワードを入力..."
+            autocomplete="off"
+          />
+          <button id="searchBtn" class="search-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            検索
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- フィルターパネル -->
+    <section class="filter-section" id="filterSection" style="display:none;">
+      <div class="glass-card filter-card">
+        <div class="filter-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+          </svg>
+          フィルター
+        </div>
+        <div class="filter-groups">
+          <!-- 動画の長さ -->
+          <div class="filter-group">
+            <label class="filter-label">動画の長さ</label>
+            <div class="toggle-group" id="lengthFilter">
+              <button class="toggle-btn active" data-value="all">すべて</button>
+              <button class="toggle-btn" data-value="short">ショート<span class="badge">1分未満</span></button>
+              <button class="toggle-btn" data-value="long">ロング<span class="badge">7分以上</span></button>
+            </div>
+          </div>
+
+          <!-- 期間 -->
+          <div class="filter-group">
+            <label class="filter-label">投稿期間</label>
+            <div class="toggle-group" id="periodFilter">
+              <button class="toggle-btn active" data-value="all">全期間</button>
+              <button class="toggle-btn" data-value="1m">1ヶ月</button>
+              <button class="toggle-btn" data-value="2m">2ヶ月</button>
+              <button class="toggle-btn" data-value="6m">6ヶ月</button>
+              <button class="toggle-btn" data-value="1y">1年</button>
+            </div>
+          </div>
+
+          <!-- エンゲージメント率 -->
+          <div class="filter-group">
+            <label class="filter-label">エンゲージメント率 <span class="filter-hint">（チャンネル登録者数 対 再生回数）</span></label>
+            <div class="toggle-group" id="engagementFilter">
+              <button class="toggle-btn active" data-value="0">すべて</button>
+              <button class="toggle-btn" data-value="1">段階1<span class="badge">0.1〜0.3倍</span></button>
+              <button class="toggle-btn" data-value="2">段階2<span class="badge">0.4〜0.7倍</span></button>
+              <button class="toggle-btn" data-value="3">段階3<span class="badge">0.8〜1.5倍</span></button>
+              <button class="toggle-btn" data-value="4">段階4<span class="badge">1.5〜3.0倍</span></button>
+              <button class="toggle-btn" data-value="5">段階5<span class="badge">3.0倍以上</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-actions">
+          <button id="applyFilterBtn" class="apply-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            フィルターを適用
+          </button>
+          <span id="resultCount" class="result-count"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ローディング -->
+    <div id="loadingEl" class="loading" style="display:none;">
+      <div class="spinner"></div>
+      <p>YouTube APIで検索中...</p>
+    </div>
+
+    <!-- エラー -->
+    <div id="errorEl" class="error-banner" style="display:none;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span id="errorMsg"></span>
+    </div>
+
+    <!-- 結果グリッド -->
+    <section id="resultsSection" style="display:none;">
+      <div id="resultsGrid" class="results-grid"></div>
+    </section>
+
+    <!-- 空結果 -->
+    <div id="emptyEl" class="empty-state" style="display:none;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <p>該当する動画が見つかりませんでした</p>
+      <p class="empty-hint">フィルター条件を変更してみてください</p>
+    </div>
+  </main>
+
+  <!-- フッター（Excelダウンロードボタン） -->
+  <div id="exportBar" class="export-bar" style="display:none;">
+    <div class="export-inner">
+      <span id="exportCount" class="export-label"></span>
+      <button id="exportBtn" class="export-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Excel でダウンロード (.xlsx)
+      </button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
